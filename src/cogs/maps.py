@@ -25,6 +25,7 @@ from src.utils.app_emojis import (
     co_emoji,
     country_emoji,
     unit_emoji,
+    unit_name_emoji,
 )
 from src.utils.map_helpers import format_k, count_properties, count_units
 
@@ -356,9 +357,12 @@ class Maps(commands.Cog):
             preview_links = f"[Game]({source_url}) ・ [Move Planner](https://awbw.amarriner.com/moveplanner.php?games_id={game_id})"
         else:
             preview_links = (
+                f"{app_emoji('action_view_games')} "
                 f"[Games](https://awbw.amarriner.com/gamescurrent.php?maps_id={awbw_id}) ・ "
+                f"{app_emoji('action_create_game')} "
                 f"[New Game](https://awbw.amarriner.com/create.php?maps_id={awbw_id}) ・ "
                 f"[Planner](https://awbw.amarriner.com/moveplanner.php?maps_id={awbw_id}) ・ "
+                f"{app_emoji('action_map_analysis')} "
                 f"[Map Analysis](https://awbw.amarriner.com/analysis.php?maps_id={awbw_id})"
             )
 
@@ -572,7 +576,15 @@ class Maps(commands.Cog):
                     lines.append("No enabled tiers.")
                 bans = (
                     ", ".join(
-                        discord.utils.escape_markdown(ban) for ban in setup["unit_bans"]
+                        " ".join(
+                            part
+                            for part in (
+                                unit_name_emoji(ban),
+                                discord.utils.escape_markdown(ban),
+                            )
+                            if part
+                        )
+                        for ban in setup["unit_bans"]
                     )
                     or "None"
                 )

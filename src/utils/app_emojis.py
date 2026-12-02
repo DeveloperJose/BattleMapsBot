@@ -38,20 +38,33 @@ APP_EMOJI_IDS = {
     "co_drake": 1577725929201995807,
     "co_eagle": 1577725931630366900,
     "co_flak": 1577725933765533917,
+    "co_grimm": 1577730454826524854,
     "co_grit": 1577725935854161991,
     "co_hachi": 1577725938156830861,
     "co_hawke": 1577725940086341794,
+    "co_jake": 1577730461365440573,
+    "co_javier": 1577730463542411295,
     "co_jess": 1577725942695202976,
+    "co_jugger": 1577730467195523314,
     "co_kanbei": 1577725944834166935,
+    "co_kindle": 1577730470924525699,
+    "co_koal": 1577730473638236300,
     "co_lash": 1577725947963117658,
     "co_max": 1577725950806859816,
     "co_nell": 1577725953243881492,
     "co_olaf": 1577725955571454064,
     "co_sami": 1577725957836374222,
     "co_sensei": 1577725960105758720,
+    "co_sasha": 1577730485323305041,
     "co_sonja": 1577725962441982003,
     "co_sturm": 1577725964543201332,
     "co_thebeast": 1577725966661193828,
+    "co_rachel": 1577730481775181958,
+    "co_vonbolt": 1577730493544276212,
+    "action_create_game": 1577730398098559187,
+    "action_favorites": 1577730400464150578,
+    "action_map_analysis": 1577730403131727943,
+    "action_view_games": 1577730405719875817,
     "prop_airport": 1577725968783507586,
     "prop_base": 1577725971019071548,
     "prop_city": 1577725973183471698,
@@ -125,6 +138,14 @@ def unit_emoji(unit_id: int) -> str:
     if not sprite_name:
         return ""
     slug = re.sub(r"[^a-z0-9]", "", sprite_name)
+    return app_emoji(f"unit_{slug}")
+
+
+def unit_name_emoji(name: str | None) -> str:
+    """Resolve a league unit name such as ``Black Bomb`` to its sprite emoji."""
+    if not name:
+        return ""
+    slug = re.sub(r"[^a-z0-9]", "", name.lower())
     return app_emoji(f"unit_{slug}")
 
 

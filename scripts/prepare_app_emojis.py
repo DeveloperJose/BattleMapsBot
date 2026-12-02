@@ -24,7 +24,8 @@ from PIL import Image
 logger = logging.getLogger("prepare_app_emojis")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 CANVAS_SIZE = 128
-ART_SIZE = 112
+ART_SIZE = 120
+ALPHA_CROP_PADDING = 1
 
 COUNTRY_PREFIXES = (
     "os",
@@ -133,6 +134,7 @@ def _assets(source_dir: Path) -> list[EmojiAsset]:
             EmojiAsset("aw_coin", source_dir / "coin.gif"),
             EmojiAsset("action_create_game", source_dir / "move.gif"),
             EmojiAsset("action_view_games", source_dir / "aw1" / "gefighter.gif"),
+            EmojiAsset("action_planner", source_dir / "moveplanner.gif"),
             EmojiAsset("action_map_analysis", source_dir / "userstats.gif"),
             EmojiAsset("action_favorites", source_dir / "favemaps.gif"),
         ]
@@ -196,6 +198,18 @@ def _load_image(source: Path) -> Image.Image:
 
 def _make_emoji(source: Path) -> Image.Image:
     image = _load_image(source)
+    alpha_bbox = image.getchannel("A").getbbox()
+    if alpha_bbox:
+        left, top, right, bottom = alpha_bbox
+        image = image.crop(
+            (
+                max(0, left - ALPHA_CROP_PADDING),
+                max(0, top - ALPHA_CROP_PADDING),
+                min(image.width, right + ALPHA_CROP_PADDING),
+                min(image.height, bottom + ALPHA_CROP_PADDING),
+            )
+        )
+
     width, height = image.size
     if width <= 0 or height <= 0:
         raise ValueError(f"invalid image size: {image.size}")

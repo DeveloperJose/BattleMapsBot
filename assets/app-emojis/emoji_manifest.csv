@@ -86,5 +86,6 @@ aw_league,/data/awbw/public_html/terrain/league0.gif,aw_league.png
 aw_coin,/data/awbw/public_html/terrain/coin.gif,aw_coin.png
 action_create_game,/data/awbw/public_html/terrain/move.gif,action_create_game.png
 action_view_games,/data/awbw/public_html/terrain/aw1/gefighter.gif,action_view_games.png
+action_planner,/data/awbw/public_html/terrain/moveplanner.gif,action_planner.png
 action_map_analysis,/data/awbw/public_html/terrain/userstats.gif,action_map_analysis.png
 action_favorites,/data/awbw/public_html/terrain/favemaps.gif,action_favorites.png

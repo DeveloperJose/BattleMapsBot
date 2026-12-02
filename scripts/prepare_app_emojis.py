@@ -68,12 +68,59 @@ def _assets(source_dir: Path) -> list[EmojiAsset]:
         co_name = portrait.stem.removeprefix("small").lower()
         assets.append(EmojiAsset(f"co_{co_name}", portrait))
 
+    property_sprites = {
+        "prop_hq": "orangestarhq.gif",
+        "prop_city": "neutralcity.gif",
+        "prop_base": "neutralbase.gif",
+        "prop_airport": "neutralairport.gif",
+        "prop_port": "neutralport.gif",
+        "prop_lab": "neutrallab.gif",
+        "prop_comtower": "neutralcomtower.gif",
+    }
+    assets.extend(
+        EmojiAsset(name, source_dir / "aw2" / filename)
+        for name, filename in property_sprites.items()
+    )
+
+    unit_sprites = (
+        "infantry",
+        "mech",
+        "apc",
+        "recon",
+        "tank",
+        "md.tank",
+        "neotank",
+        "megatank",
+        "anti-air",
+        "artillery",
+        "rocket",
+        "missile",
+        "piperunner",
+        "t-copter",
+        "b-copter",
+        "fighter",
+        "bomber",
+        "stealth",
+        "blackbomb",
+        "blackboat",
+        "lander",
+        "cruiser",
+        "sub",
+        "battleship",
+        "carrier",
+    )
+    assets.extend(
+        EmojiAsset(
+            f"unit_{re.sub(r'[^a-z0-9]+', '', sprite_name)}",
+            source_dir / "aw2" / f"os{sprite_name}.gif",
+        )
+        for sprite_name in unit_sprites
+    )
+
     assets.extend(
         [
             EmojiAsset("aw_trophy", source_dir / "aw2" / "gs_trophy_1.gif"),
             EmojiAsset("aw_coin", source_dir / "coin.gif"),
-            EmojiAsset("aw_tower", source_dir / "aw2" / "commtowericon.gif"),
-            EmojiAsset("aw_star", source_dir / "terrainstar.gif"),
         ]
     )
     return assets
@@ -162,6 +209,15 @@ def prepare(source_dir: Path, output_dir: Path) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     assets = _assets(source_dir)
     manifest_path = output_dir / "emoji_manifest.csv"
+    previous_uploads: set[str] = set()
+    if manifest_path.is_file():
+        with manifest_path.open(newline="", encoding="utf-8") as manifest_file:
+            previous_uploads = {
+                row["upload_file"]
+                for row in csv.DictReader(manifest_file)
+                if row.get("upload_file")
+            }
+
     created: list[tuple[str, str, Path]] = []
     failures: list[str] = []
     seen_names: set[str] = set()
@@ -183,6 +239,12 @@ def prepare(source_dir: Path, output_dir: Path) -> int:
             created.append((asset.name, str(asset.source), output_path))
         except Exception as error:
             failures.append(f"could not read {asset.source}: {error}")
+
+    current_uploads = {path.name for _, _, path in created}
+    for stale_name in previous_uploads - current_uploads:
+        stale_path = output_dir / stale_name
+        if stale_path.parent == output_dir and stale_path.is_file():
+            stale_path.unlink()
 
     with manifest_path.open("w", newline="", encoding="utf-8") as manifest_file:
         writer = csv.writer(manifest_file)

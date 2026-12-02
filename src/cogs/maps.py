@@ -152,6 +152,7 @@ class MapLinkBatchView(ui.View):
         self.current_map_id = map_options[0][0]
         self.selector = ui.Select(
             placeholder="Open another map preview",
+            custom_id="map_batch_select_v1",
             options=[
                 discord.SelectOption(
                     label=name[:100],
@@ -166,27 +167,10 @@ class MapLinkBatchView(ui.View):
         self.add_item(self.selector)
 
     async def select_map(self, interaction: discord.Interaction) -> None:
-        map_id = int(self.selector.values[0])
-        if map_id == self.current_map_id:
-            await interaction.response.send_message(
-                "That map is already shown above.", ephemeral=True
-            )
-            return
-
-        await interaction.response.defer(ephemeral=True, thinking=True)
-        result = await self.cog.generate_map_response(
-            map_id, include_optional_data=False
+        await self.cog.handle_map_batch_selection(
+            interaction, self.selector.values
         )
-        if result is None:
-            await interaction.followup.send(
-                f"I could not load map {map_id}.", ephemeral=True
-            )
-            return
 
-        embed, files, view = result
-        await interaction.followup.send(
-            embed=embed, files=files, view=view, ephemeral=True
-        )
 
     async def _send_details(
         self, interaction: discord.Interaction, embed_name: str
@@ -213,6 +197,50 @@ class MapLinkBatchView(ui.View):
         await self._send_details(interaction, "details")
 
 
+class PersistentMapLinkBatchView(ui.View):
+    """Fallback handler for batch selectors after the bot restarts."""
+
+    def __init__(self, cog: "Maps"):
+        super().__init__(timeout=None)
+        self.cog = cog
+        self.selector = ui.Select(
+            placeholder="Open another map preview",
+            custom_id="map_batch_select_v1",
+            options=[discord.SelectOption(label="Map", value="0")],
+        )
+        self.selector.callback = self.select_map
+        self.add_item(self.selector)
+
+    async def select_map(self, interaction: discord.Interaction) -> None:
+        selected_values = interaction.data.get("values", []) if interaction.data else []
+        await self.cog.handle_map_batch_selection(interaction, selected_values)
+
+
+class LegacyMapBatchSelect(ui.DynamicItem[ui.Select], template=r"^[0-9a-f]{32}$"):
+    """Handle batch selectors created before they had a stable custom ID."""
+
+    def __init__(self, cog: "Maps", item: ui.Select):
+        super().__init__(item)
+        self.cog = cog
+
+    @classmethod
+    async def from_custom_id(
+        cls,
+        interaction: discord.Interaction,
+        item: ui.Item,
+        match: re.Match[str],
+    ) -> "LegacyMapBatchSelect":
+        cog = interaction.client.get_cog("Maps")
+        if cog is None or not isinstance(item, ui.Select):
+            raise ValueError("Map batch selector handler is unavailable")
+        return cls(cog, item)
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await self.cog.handle_map_batch_selection(
+            interaction, self.item.values
+        )
+
+
 class Maps(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -225,9 +253,12 @@ class Maps(commands.Cog):
         self._pending_map_link_batches: dict[tuple[int, int], dict] = {}
         self._pending_map_link_tasks: dict[tuple[int, int], asyncio.Task] = {}
         self._persistent_view = PersistentMapView(self)
+        self._persistent_batch_view = PersistentMapLinkBatchView(self)
 
     async def cog_load(self):
         self.bot.add_view(self._persistent_view)
+        self.bot.add_view(self._persistent_batch_view)
+        self.bot.add_dynamic_items(LegacyMapBatchSelect)
         self.refresh_league.start()
         self.refresh_standings.start()
 
@@ -592,6 +623,54 @@ class Maps(commands.Cog):
             if match:
                 return int(match.group(1))
         return None
+
+    async def handle_map_batch_selection(
+        self, interaction: discord.Interaction, selected_values: list[str]
+    ) -> None:
+        # Acknowledge before inspecting state or doing any work, since Discord
+        # expires unacknowledged component interactions after a few seconds.
+        await interaction.response.defer(ephemeral=True, thinking=True)
+
+        try:
+            if not selected_values:
+                raise ValueError("Map selector interaction did not include a value")
+            map_id = int(selected_values[0])
+            message = interaction.message
+            current_map_id = self.get_map_id_from_message(message)
+            available_map_ids = {
+                int(option.value)
+                for row in (message.components if message else [])
+                for component in row.children
+                if isinstance(component, discord.SelectMenu)
+                for option in component.options
+            }
+            if map_id not in available_map_ids:
+                raise ValueError(f"Map {map_id} was not in the batch selector")
+            if map_id == current_map_id:
+                await interaction.followup.send(
+                    "That map is already shown above.", ephemeral=True
+                )
+                return
+
+            result = await self.generate_map_response(
+                map_id, include_optional_data=False
+            )
+            if result is None:
+                await interaction.followup.send(
+                    f"I could not load map {map_id}.", ephemeral=True
+                )
+                return
+
+            embed, files, view = result
+            await interaction.followup.send(
+                embed=embed, files=files, view=view, ephemeral=True
+            )
+        except Exception:
+            logger.exception("Could not load selected map preview")
+            await interaction.followup.send(
+                "I could not load that map preview. Please try again.",
+                ephemeral=True,
+            )
 
     async def get_map_detail_embed(
         self, map_id: int, embed_name: str

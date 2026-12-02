@@ -41,6 +41,15 @@ co_sensei,/data/awbw/public_html/terrain/co-portraits/aw2/smallsensei.png,co_sen
 co_sonja,/data/awbw/public_html/terrain/co-portraits/aw2/smallsonja.png,co_sonja.png
 co_sturm,/data/awbw/public_html/terrain/co-portraits/aw2/smallsturm.png,co_sturm.png
 co_thebeast,/data/awbw/public_html/terrain/co-portraits/aw2/smallthebeast.png,co_thebeast.png
+co_grimm,/data/awbw/public_html/terrain/co-portraits/ds/smallgrimm.png,co_grimm.png
+co_jake,/data/awbw/public_html/terrain/co-portraits/ds/smalljake.png,co_jake.png
+co_javier,/data/awbw/public_html/terrain/co-portraits/ds/smalljavier.png,co_javier.png
+co_jugger,/data/awbw/public_html/terrain/co-portraits/ds/smalljugger.png,co_jugger.png
+co_kindle,/data/awbw/public_html/terrain/co-portraits/ds/smallkindle.png,co_kindle.png
+co_koal,/data/awbw/public_html/terrain/co-portraits/ds/smallkoal.png,co_koal.png
+co_rachel,/data/awbw/public_html/terrain/co-portraits/ds/smallrachel.png,co_rachel.png
+co_sasha,/data/awbw/public_html/terrain/co-portraits/ds/smallsasha.png,co_sasha.png
+co_vonbolt,/data/awbw/public_html/terrain/co-portraits/ds/smallvonbolt.png,co_vonbolt.png
 prop_hq,/data/awbw/public_html/terrain/aw2/orangestarhq.gif,prop_hq.png
 prop_city,/data/awbw/public_html/terrain/aw2/neutralcity.gif,prop_city.png
 prop_base,/data/awbw/public_html/terrain/aw2/neutralbase.gif,prop_base.png
@@ -75,3 +84,7 @@ unit_battleship,/data/awbw/public_html/terrain/aw2/osbattleship.gif,unit_battles
 unit_carrier,/data/awbw/public_html/terrain/aw2/oscarrier.gif,unit_carrier.png
 aw_league,/data/awbw/public_html/terrain/league0.gif,aw_league.png
 aw_coin,/data/awbw/public_html/terrain/coin.gif,aw_coin.png
+action_create_game,/data/awbw/public_html/terrain/move.gif,action_create_game.png
+action_view_games,/data/awbw/public_html/terrain/aw1/gefighter.gif,action_view_games.png
+action_map_analysis,/data/awbw/public_html/terrain/userstats.gif,action_map_analysis.png
+action_favorites,/data/awbw/public_html/terrain/favemaps.gif,action_favorites.png

@@ -64,9 +64,19 @@ def _assets(source_dir: Path) -> list[EmojiAsset]:
     assets.append(EmojiAsset("aw_neutral", source_dir / "aw2" / "neutrallogo.gif"))
 
     portrait_dir = source_dir / "co-portraits" / "aw2"
+    co_names = set()
     for portrait in sorted(portrait_dir.glob("small*.png")):
         co_name = portrait.stem.removeprefix("small").lower()
+        co_names.add(co_name)
         assets.append(EmojiAsset(f"co_{co_name}", portrait))
+
+    # AW2 omits several COs introduced in Dual Strike; use their DS portraits.
+    ds_portrait_dir = source_dir / "co-portraits" / "ds"
+    for portrait in sorted(ds_portrait_dir.glob("small*.png")):
+        co_name = portrait.stem.removeprefix("small").lower()
+        if co_name not in co_names:
+            co_names.add(co_name)
+            assets.append(EmojiAsset(f"co_{co_name}", portrait))
 
     property_sprites = {
         "prop_hq": "orangestarhq.gif",
@@ -121,6 +131,10 @@ def _assets(source_dir: Path) -> list[EmojiAsset]:
         [
             EmojiAsset("aw_league", source_dir / "league0.gif"),
             EmojiAsset("aw_coin", source_dir / "coin.gif"),
+            EmojiAsset("action_create_game", source_dir / "move.gif"),
+            EmojiAsset("action_view_games", source_dir / "aw1" / "gefighter.gif"),
+            EmojiAsset("action_map_analysis", source_dir / "userstats.gif"),
+            EmojiAsset("action_favorites", source_dir / "favemaps.gif"),
         ]
     )
     return assets

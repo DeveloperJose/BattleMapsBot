@@ -32,7 +32,11 @@ def parse_game_page(
     map_data["current_turn_country"] = viewer_colors.get(str(current_turn), "")
     map_data["game_players"] = (
         [
-            str(player["users_username"])
+            {
+                "username": str(player["users_username"]),
+                "country_code": str(player.get("countries_code", "")),
+                "co_name": str(player.get("co_name", "")),
+            }
             for player in players.values()
             if isinstance(player, dict) and player.get("users_username")
         ]

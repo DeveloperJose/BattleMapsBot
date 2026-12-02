@@ -18,7 +18,14 @@ from src.core.league import LeagueRepository
 from src.core.aw2_renderer import AW2Renderer
 from src.core.sprite_renderer import DotSpriteRenderer
 from src.core.stats import BotStats
-from src.utils.awbw_data import CTRY_NAMES
+from src.utils.awbw_data import CTRY_NAMES, UNIT_NAMES
+from src.utils.app_emojis import (
+    PROPERTY_EMOJIS,
+    app_emoji,
+    co_emoji,
+    country_emoji,
+    unit_emoji,
+)
 from src.utils.map_helpers import format_k, count_properties, count_units
 
 logger = logging.getLogger(__name__)
@@ -79,7 +86,7 @@ class TabbedMapView(ui.View):
 
     @ui.button(
         label="League Info",
-        emoji="🏆",
+        emoji="<:aw_league:1577725892703031346>",
         style=discord.ButtonStyle.secondary,
         custom_id="map_tab_tiers",
     )
@@ -109,7 +116,7 @@ class PersistentMapView(ui.View):
 
     @ui.button(
         label="League Info",
-        emoji="🏆",
+        emoji="<:aw_league:1577725892703031346>",
         style=discord.ButtonStyle.secondary,
         custom_id="map_tab_tiers",
     )
@@ -184,7 +191,11 @@ class MapLinkBatchView(ui.View):
             return
         await interaction.followup.send(embed=embed, ephemeral=True)
 
-    @ui.button(label="League Info", emoji="🏆", style=discord.ButtonStyle.secondary)
+    @ui.button(
+        label="League Info",
+        emoji="<:aw_league:1577725892703031346>",
+        style=discord.ButtonStyle.secondary,
+    )
     async def league_info(
         self, interaction: discord.Interaction, button: ui.Button
     ) -> None:
@@ -373,21 +384,34 @@ class Maps(commands.Cog):
         if is_game:
             game_lines = [map_line]
             if map_data.get("game_players"):
-                game_lines.append(
-                    "**Player Names:** "
-                    + ", ".join(
-                        discord.utils.escape_markdown(name)
-                        for name in map_data["game_players"]
+                player_rows = []
+                for player in map_data["game_players"]:
+                    if isinstance(player, dict):
+                        username = str(player.get("username", ""))
+                        icons = [
+                            country_emoji(player.get("country_code")),
+                            co_emoji(player.get("co_name")),
+                        ]
+                    else:
+                        username = str(player)
+                        icons = []
+                    player_label = discord.utils.escape_markdown(username)
+                    player_rows.append(
+                        " ".join(icon for icon in (*icons, player_label) if icon)
                     )
-                )
+                game_lines.append("**Players:** " + " ・ ".join(player_rows))
+            turn_country = country_emoji(map_data.get("current_turn_country"))
+            day_prefix = f"{turn_country} " if turn_country else ""
             if game_ndx is not None and isinstance(game_ndx, int):
                 turn = ((game_ndx) // active_players) + 1
                 turn_decimal = (game_ndx) % active_players
                 game_lines.append(
-                    f"**Day:** {turn}.{turn_decimal} / {map_data.get('current_game_day', '?')}"
+                    f"{day_prefix}**Day:** {turn}.{turn_decimal} / {map_data.get('current_game_day', '?')}"
                 )
             else:
-                game_lines.append(f"**Day:** {map_data.get('game_day', '?')}")
+                game_lines.append(
+                    f"{day_prefix}**Day:** {map_data.get('game_day', '?')}"
+                )
             header_desc = "\n".join(game_lines) + "\n"
         else:
             timing = (
@@ -396,7 +420,11 @@ class Maps(commands.Cog):
                 if first_published
                 else f"**Last Modified:** {last_modified}"
             )
-            header_desc = f"{author_line} ・ **Players:** {active_players} ・ **Size:** {size_w}x{size_h} ・ {timing}\n"
+            army_icons = "".join(
+                country_emoji(ctry_id) for ctry_id in active_ctries if ctry_id != 0
+            )
+            army_suffix = f" {army_icons}" if army_icons else ""
+            header_desc = f"{author_line} ・ **Players:** {active_players}{army_suffix} ・ **Size:** {size_w}x{size_h} ・ {timing}\n"
         if is_game:
             header_desc += preview_links
         else:
@@ -449,13 +477,16 @@ class Maps(commands.Cog):
             funds_per_base = (
                 round(total_income_all / base_count, 1) if base_count > 0 else 0
             )
+            coin_icon = app_emoji("aw_coin")
+            player_income_icons = coin_icon + app_emoji("unit_infantry")
+            base_income_icons = coin_icon + app_emoji("prop_base")
 
             stats_desc = (
-                f"{header_desc}\n\n━━━ 💰 **Income** ━━━\n"
+                f"{header_desc}\n\n━━━ {app_emoji('aw_coin')} **Income** ━━━\n"
                 f"**Total properties:** {total_props_all}\n"
-                f"**Total income:** {format_k(total_income_all * 1000)}/day\n"
-                f"**Income per player:** {format_k(funds_per_player * 1000)}/day\n"
-                f"**Income per base:** {format_k(funds_per_base * 1000)}/day"
+                f"**Total income:** {coin_icon} {format_k(total_income_all * 1000)}/day\n"
+                f"**Income per player:** {player_income_icons} {format_k(funds_per_player * 1000)}/day\n"
+                f"**Income per base:** {base_income_icons} {format_k(funds_per_base * 1000)}/day"
             )
 
             prop_embed = discord.Embed(
@@ -477,25 +508,33 @@ class Maps(commands.Cog):
                 inc = format_k(income.get(ctry_id, 0))
 
                 prop_parts = []
-                if hq > 0:
-                    prop_parts.append(f"**HQ:** {hq}")
-                if lab > 0:
-                    prop_parts.append(f"**Lab:** {lab}")
-                if tower > 0:
-                    prop_parts.append(f"**Tower:** {tower}")
-                if city > 0:
-                    prop_parts.append(f"**City:** {city}")
-                if base > 0:
-                    prop_parts.append(f"**Base:** {base}")
-                if air > 0:
-                    prop_parts.append(f"**Airport:** {air}")
-                if port > 0:
-                    prop_parts.append(f"**Port:** {port}")
+                for terrain_id, label, count in (
+                    (101, "HQ", hq),
+                    (107, "Lab", lab),
+                    (106, "Tower", tower),
+                    (102, "City", city),
+                    (103, "Base", base),
+                    (104, "Airport", air),
+                    (105, "Port", port),
+                ):
+                    if count > 0:
+                        icon = app_emoji(PROPERTY_EMOJIS[terrain_id])
+                        prop_parts.append(f"{icon} **{label}:** {count}")
+
+                unit_parts = []
+                for unit_id, count in sorted(unit_counts.get(ctry_id, {}).items()):
+                    icon = unit_emoji(unit_id)
+                    unit_name = UNIT_NAMES.get(unit_id, f"Unit {unit_id}")
+                    unit_parts.append(
+                        f"{icon + ' ' if icon else ''}**{unit_name}:** {count}"
+                    )
 
                 prop_text = " ・ ".join(prop_parts) if prop_parts else "No properties"
+                if unit_parts:
+                    prop_text += "\n**Predeployed units:** " + " ・ ".join(unit_parts)
 
                 prop_embed.add_field(
-                    name=f"🏠 {name} — {inc}/day",
+                    name=f"{country_emoji(ctry_id)} {name} — {inc}/day",
                     value=prop_text,
                     inline=False,
                 )
@@ -516,7 +555,15 @@ class Maps(commands.Cog):
                     tier_name = discord.utils.escape_markdown(tier["name"])
                     names = (
                         ", ".join(
-                            discord.utils.escape_markdown(name) for name in tier["cos"]
+                            " ".join(
+                                part
+                                for part in (
+                                    co_emoji(name),
+                                    discord.utils.escape_markdown(name),
+                                )
+                                if part
+                            )
+                            for name in tier["cos"]
                         )
                         or "None"
                     )
@@ -589,7 +636,7 @@ class Maps(commands.Cog):
             countries = analysis.get("countries", [])
             if countries:
                 country_lines = [
-                    f"**{row['country']}:** {row['wins']} wins ({row['win_pct']})"
+                    f"{country_emoji(row.get('code'))} **{row['country']}:** {row['wins']} wins ({row['win_pct']})"
                     for row in countries
                 ]
                 prop_embed.add_field(
@@ -600,7 +647,7 @@ class Maps(commands.Cog):
             cos = analysis.get("cos", [])
             if cos:
                 co_lines = [
-                    f"**{row['name']}:** {row['chosen']} picks ({row['chosen_pct']}) ・ {row['record']} ・ {row['win_pct']} win"
+                    f"{co_emoji(row['name'])} **{row['name']}:** {row['chosen']} picks ({row['chosen_pct']}) ・ {row['record']} ・ {row['win_pct']} win"
                     for row in cos[:8]
                 ]
                 prop_embed.add_field(

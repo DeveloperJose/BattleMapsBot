@@ -692,6 +692,7 @@ def _parse_map_analysis(page: str) -> dict[str, Any]:
                 code = logo.group(1)
                 countries.append(
                     {
+                        "code": code,
                         "country": country_names.get(code, code.upper()),
                         "wins": values[0],
                         "win_pct": values[1],

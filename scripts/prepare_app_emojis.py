@@ -119,7 +119,7 @@ def _assets(source_dir: Path) -> list[EmojiAsset]:
 
     assets.extend(
         [
-            EmojiAsset("aw_trophy", source_dir / "aw2" / "gs_trophy_1.gif"),
+            EmojiAsset("aw_league", source_dir / "league0.gif"),
             EmojiAsset("aw_coin", source_dir / "coin.gif"),
         ]
     )
